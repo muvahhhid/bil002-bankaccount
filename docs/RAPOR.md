@@ -1,0 +1,175 @@
+# BIL 002 · Yazılım Doğrulama ve Sınama
+
+## Dönem Projesi Test Raporu
+
+**Magomed Satuev** · 22010903152  
+**Çalışma tarihi** · 15 Aralık 2026
+
+| Proje | GitHub deposu |
+|---|---|
+| Kısım 1 · BankAccount API | <https://github.com/muvahhhid/bil002-bankaccount> |
+| Kısım 2 · Selenium ve Cucumber | <https://github.com/muvahhhid/bil002-selenium-cucumber> |
+
+---
+
+# KISIM 1 — BankAccount API Testleri
+
+## 1. Statik Test Sonuçları
+
+### 1.1 Checkstyle
+
+15 Aralık 2026 tarihinde başlangıç sürümü Java 17 ve Maven 3.10.3 ile incelendi. `mvn checkstyle:check` komutu, projenin `checkstyle.xml` dosyasındaki kuralları uyguladı. Checkstyle 10.17.0, `src/main/java` altındaki **22 Java dosyasında 0 ihlal** bildirdi. Maven derlemeyi `BUILD SUCCESS` sonucuyla tamamladı.
+
+Denetim adlandırma, girinti, satır uzunluğu ve içe aktarma sırası gibi kuralları kapsadı. Dosya sayısı ve ihlal sonucu `target/checkstyle-result.xml` üzerinden doğrulandı. `pom.xml` içindeki `includeTestSourceDirectory` ayarı `false` olduğu için test kaynakları bu denetimin kapsamı dışındaydı.
+
+### 1.2 Test şablonlarının elle incelenmesi
+
+Başlangıç sürümünde üç sınıfta toplam 27 test metodu yalnızca `TODO` açıklaması içeriyordu. Bu metotlar doğrulama yapmadığı için başarılı bir test çalıştırması tek başına iş kurallarının uygulandığını göstermez.
+
+| # | Araç | Dosya ve ilk TODO satırı | Bulgu | Önem | Planlanan doğrulama |
+|---|------|--------------------------|-------|------|---------------------|
+| 1 | Elle inceleme | `AccountServiceBlackBoxTest.java` · 26 | 20 boş test | Test kapsamı | Beklenen bakiye, hesap durumu veya istisnayı gereksinimlerle karşılaştırmak |
+| 2 | Elle inceleme | `AccountServiceWhiteBoxTest.java` · 24 | 4 boş test | Test kapsamı | Koşulların farklı sonuçlarını sınamak ve dal kapsamını ölçmek |
+| 3 | Elle inceleme | `AccountControllerIntegrationTest.java` · 22 | 3 boş test | Test kapsamı | HTTP durum kodunu ve JSON gövdesini doğrulamak |
+
+Bu gözlemler başlangıçtaki test şablonlarını tanımlar. Uygulama hataları, ilgili gereksinim ve hatayı gösteren testle birlikte Bölüm 9'da raporlanacaktır.
+
+---
+
+## 2. Kara Kutu Test Vakaları
+
+### 2.1 Denklik Sınıfı Tablosu
+
+| Test ID | Giriş | Beklenen | Gerçekleşen | Sonuç |
+|---------|-------|----------|-------------|-------|
+| EP-01 | | | | — |
+
+### 2.2 Sınır Değer Analizi Tablosu
+
+| Test ID | Değişken | Sınır | Test Değeri | Beklenen | Gerçekleşen | Sonuç |
+|---------|----------|-------|-------------|----------|-------------|-------|
+| BVA-01 | | | | | | — |
+
+### 2.3 Karar Tablosu
+
+| Koşul / Eylem | K1 | K2 | K3 | K4 | ... |
+|---------------|----|----|----|----|-----|
+| **Koşul:** | | | | | |
+| **Eylem:** | | | | | |
+| Test ID | | | | | |
+| Sonuç | | | | | |
+
+### 2.4 Durum Geçiş Tablosu
+
+| Test ID | Başlangıç Durumu | Olay | Beklenen Durum | Gerçekleşen Durum | Sonuç |
+|---------|------------------|------|----------------|-------------------|-------|
+| ST-01 | | | | | — |
+
+---
+
+## 3. Beyaz Kutu Test Sonuçları
+(JaCoCo ekran görüntüsü ve açıklama)
+
+- Branch Coverage: %
+- Statement Coverage: %
+
+| Metot | Dal (koşul) | Test Metodu | Kapsandı mı? |
+|-------|-------------|-------------|--------------|
+| | | | |
+
+---
+
+## 4. TDD Uygulaması
+(Hangi özellik için, nasıl uygulandı)
+
+- **Özellik:**
+- **Kırmızı (Red):** Yazılan başarısız test ve hata çıktısı
+- **Yeşil (Green):** Testi geçiren en küçük kod değişikliği
+- **Yeniden düzenleme (Refactor):** Yapılan iyileştirme
+- **İlgili commit'ler:**
+
+---
+
+## 5. BDD Senaryoları
+(Feature dosyalarının listesi ve açıklamaları)
+
+| Feature Dosyası | Senaryo Sayısı | Açıklama | Sonuç |
+|-----------------|----------------|----------|-------|
+| | | | |
+
+---
+
+## 6. Entegrasyon ve API Testleri
+### İlk yerel istekler
+
+| Test ID | Metot | Endpoint | Beklenen Kod | Gerçekleşen Kod | Sonuç |
+|---------|-------|----------|--------------|-----------------|-------|
+| API-01 | POST | `/api/accounts` | 201 | 201 | Başarılı |
+| API-02 | GET | `/api/accounts` | 200 | 200 | Başarılı |
+
+### Yerel API kontrolü
+
+Yerel Spring Boot uygulamasında `Magomed Test` adına 1.000 TL başlangıç bakiyesiyle bir `STANDARD` hesap açıldı. Hesap açma yanıtında ve ardından alınan hesap listesinde aynı hesap numarası (`3776730680`), aynı bakiye ve `ACTIVE` durumu görüldü. Bu örnekte başlangıç bakiyesi ve hesap durumu R-1.4 ve R-1.6 ile uyumluydu.
+
+Tablodaki HTTP kodları, aynı girdilerle yapılan ayrı bir yerel çalıştırmada doğrulandı. Hesap numarası her çalıştırmada sistem tarafından üretilir.
+
+---
+
+## 7. Performans Testi Sonuçları
+(JMeter raporu özeti, grafik)
+
+| Senaryo | Kullanıcı Sayısı | Ort. Yanıt Süresi (ms) | 90p (ms) | Throughput (istek/sn) | Hata % |
+|---------|------------------|------------------------|----------|-----------------------|--------|
+| | | | | | |
+
+---
+
+## 8. CI/CD Pipeline
+(GitHub Actions ekran görüntüsü)
+
+---
+
+## 9. Bulunan Hatalar
+
+| Hata No | Açıklama | Hangi Teknikle Bulundu | Etki Seviyesi |
+|---------|----------|------------------------|---------------|
+| | | | |
+
+> Her hata için: ilgili gereksinim kodu (örn. R-3.4), hatayı yakalayan test metodu ve
+> beklenen / gerçekleşen davranışı belirtin.
+
+---
+
+## 10. Sonuç ve Değerlendirme
+
+---
+
+# KISIM 2 — Selenium + Cucumber (Web Otomasyonu)
+
+> Ayrıntılı gereksinimler: [ODEV_KISIM2_SELENIUM_CUCUMBER.md](ODEV_KISIM2_SELENIUM_CUCUMBER.md)
+
+### K2.1 Seçilen Uygulama
+- **Site / uygulama:**
+- **Neden seçildi:**
+- **Test edilen akışlar (en az 2):**
+
+### K2.2 Senaryo Tablosu
+
+| Feature Dosyası | Senaryo Sayısı | Pozitif/Negatif | Scenario Outline? | Kısa Açıklama |
+|-----------------|:--------------:|:---------------:|:-----------------:|---------------|
+| | | | | |
+
+### K2.3 Page Object Model Yapısı
+
+| Page Sınıfı | Sorumluluğu (hangi sayfa/eleman) |
+|-------------|----------------------------------|
+| | |
+
+### K2.4 Bekleme (Wait) Stratejisi
+(Nerede `WebDriverWait` / `ExpectedConditions` kullanıldı?)
+
+### K2.5 Karşılaşılan Sorunlar ve Çözümler
+(Kırılgan locator, dinamik içerik, zamanlama vb.)
+
+### K2.6 Çalıştırma Sonucu
+(`mvn test` çıktısı veya Cucumber HTML raporu ekran görüntüsü)
