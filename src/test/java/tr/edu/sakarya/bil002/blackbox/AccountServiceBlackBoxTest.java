@@ -1,11 +1,18 @@
 package tr.edu.sakarya.bil002.blackbox;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
+import tr.edu.sakarya.bil002.exception.InvalidAccountStateException;
+import tr.edu.sakarya.bil002.model.Account;
+import tr.edu.sakarya.bil002.model.AccountStatus;
 import tr.edu.sakarya.bil002.service.AccountService;
 
 /**
@@ -22,28 +29,74 @@ class AccountServiceBlackBoxTest {
     // ===================== EP TESTLERİ — Denklik Sınıfı Bölümleme =====================
 
     @Test
+    @Tag("ep")
     void deposit_gecerliMiktar_basarili() {
-        // TODO
+        // EP-01 · R-2.5
+        Account hesap = accountService.createAccount("Magomed Test", "STANDARD", 1000.0);
+        String no = hesap.getAccountNumber();
+
+        accountService.deposit(no, 250.0);
+
+        assertEquals(1250.0, accountService.getAccount(no).getBalance(), 0.001);
     }
 
     @Test
+    @Tag("ep")
+    @Tag("hata") // H-01
     void deposit_sifirMiktar_reddedilmeli() {
-        // TODO
+        // EP-02 · R-2.2, G-4
+        Account hesap = accountService.createAccount("Magomed Test", "STANDARD", 1000.0);
+        String no = hesap.getAccountNumber();
+
+        assertThrows(IllegalArgumentException.class, () -> accountService.deposit(no, 0.0));
+
+        Account sonuc = accountService.getAccount(no);
+        assertEquals(1000.0, sonuc.getBalance(), 0.001);
+        assertEquals(AccountStatus.ACTIVE, sonuc.getStatus());
     }
 
     @Test
+    @Tag("ep")
     void deposit_negatifMiktar_reddedilmeli() {
-        // TODO
+        // EP-03 · R-2.2, G-4
+        Account hesap = accountService.createAccount("Magomed Test", "STANDARD", 1000.0);
+        String no = hesap.getAccountNumber();
+
+        assertThrows(IllegalArgumentException.class, () -> accountService.deposit(no, -50.0));
+
+        Account sonuc = accountService.getAccount(no);
+        assertEquals(1000.0, sonuc.getBalance(), 0.001);
+        assertEquals(AccountStatus.ACTIVE, sonuc.getStatus());
     }
 
     @Test
+    @Tag("ep")
     void deposit_dondurulmusHesap_reddedilmeli() {
-        // TODO
+        // EP-04 · R-2.3, G-4
+        Account hesap = accountService.createAccount("Magomed Test", "STANDARD", 1000.0);
+        String no = hesap.getAccountNumber();
+        accountService.freezeAccount(no);
+
+        assertThrows(InvalidAccountStateException.class, () -> accountService.deposit(no, 250.0));
+
+        Account sonuc = accountService.getAccount(no);
+        assertEquals(1000.0, sonuc.getBalance(), 0.001);
+        assertEquals(AccountStatus.FROZEN, sonuc.getStatus());
     }
 
     @Test
+    @Tag("ep")
     void deposit_kapaliHesap_reddedilmeli() {
-        // TODO
+        // EP-05 · R-2.3, G-4
+        Account hesap = accountService.createAccount("Magomed Test", "STANDARD", 0.0);
+        String no = hesap.getAccountNumber();
+        accountService.closeAccount(no);
+
+        assertThrows(InvalidAccountStateException.class, () -> accountService.deposit(no, 250.0));
+
+        Account sonuc = accountService.getAccount(no);
+        assertEquals(0.0, sonuc.getBalance(), 0.001);
+        assertEquals(AccountStatus.CLOSED, sonuc.getStatus());
     }
 
     // ===================== BVA TESTLERİ — Sınır Değer Analizi =====================

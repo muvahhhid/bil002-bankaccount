@@ -22,6 +22,8 @@
 
 Denetim adlandırma, girinti, satır uzunluğu ve içe aktarma sırası gibi kuralları kapsadı. Dosya sayısı ve ihlal sonucu `target/checkstyle-result.xml` üzerinden doğrulandı. `pom.xml` içindeki `includeTestSourceDirectory` ayarı `false` olduğu için test kaynakları bu denetimin kapsamı dışındaydı.
 
+![Checkstyle denetim sonucu](img/checkstyle.png)
+
 ### 1.2 Test şablonlarının elle incelenmesi
 
 Başlangıç sürümünde üç sınıfta toplam 27 test metodu yalnızca `TODO` açıklaması içeriyordu. Bu metotlar doğrulama yapmadığı için başarılı bir test çalıştırması tek başına iş kurallarının uygulandığını göstermez.
@@ -40,9 +42,15 @@ Bu gözlemler başlangıçtaki test şablonlarını tanımlar. Uygulama hatalar�
 
 ### 2.1 Denklik Sınıfı Tablosu
 
-| Test ID | Giriş | Beklenen | Gerçekleşen | Sonuç |
-|---------|-------|----------|-------------|-------|
-| EP-01 | | | | — |
+Her testte yeni bir `STANDARD` hesap açıldı. Tutar ve hesap durumu ayrı ayrı değiştirilerek geçerli ve geçersiz sınıflar sınandı.
+
+| Test ID | Test metodu | Giriş | Beklenen | Gerçekleşen | Sonuç |
+|---|---|---|---|---|---|
+| EP-01 | `deposit_gecerliMiktar_basarili` | ACTIVE, 1.000 TL, yatırılan 250 TL | 1.250 TL (R-2.5) | 1.250 TL | Geçti |
+| EP-02 | `deposit_sifirMiktar_reddedilmeli` | ACTIVE, 1.000 TL, yatırılan 0 TL | İşlem reddedilir (R-2.2) | Metot istisna fırlatmadan döndü | Başarısız · H-01 |
+| EP-03 | `deposit_negatifMiktar_reddedilmeli` | ACTIVE, 1.000 TL, yatırılan −50 TL | Ret, bakiye ve durum korunur (R-2.2, G-4) | Ret, 1.000 TL, ACTIVE | Geçti |
+| EP-04 | `deposit_dondurulmusHesap_reddedilmeli` | FROZEN, 1.000 TL, yatırılan 250 TL | Ret, bakiye ve durum korunur (R-2.3, G-4) | Ret, 1.000 TL, FROZEN | Geçti |
+| EP-05 | `deposit_kapaliHesap_reddedilmeli` | CLOSED, 0 TL, yatırılan 250 TL | Ret, bakiye ve durum korunur (R-2.3, G-4) | Ret, 0 TL, CLOSED | Geçti |
 
 ### 2.2 Sınır Değer Analizi Tablosu
 
@@ -133,10 +141,16 @@ Tablodaki HTTP kodları, aynı girdilerle yapılan ayrı bir yerel çalıştırm
 
 | Hata No | Açıklama | Hangi Teknikle Bulundu | Etki Seviyesi |
 |---------|----------|------------------------|---------------|
-| | | | |
+| H-01 | Aktif hesaba 0 TL yatırma girişimi kabul edildi. | Denklik sınıfı bölümleme (EP-02) | Orta |
 
-> Her hata için: ilgili gereksinim kodu (örn. R-3.4), hatayı yakalayan test metodu ve
-> beklenen / gerçekleşen davranışı belirtin.
+### H-01 · Sıfır tutarlı para yatırma
+
+- **Gereksinim** — R-2.2 uyarınca yatırılan tutar sıfırdan büyük olmalıdır.
+- **Tekrar üretme** — 1.000 TL bakiyeli yeni bir `STANDARD` hesap açılır. Hesap `ACTIVE` durumundayken bu hesabın numarasıyla `deposit(no, 0.0)` çağrılır.
+- **Beklenen** — Servis isteği bir istisna ile reddeder. Bakiye ve hesap durumu korunur.
+- **Gerçekleşen** — Çağrı istisna fırlatmadan tamamlandı. Test ilk doğrulamada durduğu için sonraki bakiye ve durum kontrolleri bu senaryoda çalışmadı.
+- **Test** — `AccountServiceBlackBoxTest.deposit_sifirMiktar_reddedilmeli` (`@Tag("hata")`).
+- **Etki** — Geçerli tutarın alt sınırında doğrulama hatası görüldü. Bu nedenle etki düzeyi orta olarak değerlendirildi.
 
 ---
 
