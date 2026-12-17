@@ -3,7 +3,7 @@
 ## Dönem Projesi Test Raporu
 
 **Magomed Satuev** · 22010903152  
-**Çalışma tarihi** · 17 Aralık 2026
+**Çalışma tarihleri** · 15–17 Aralık 2026
 
 | Proje | GitHub deposu |
 |---|---|
@@ -34,11 +34,22 @@ Başlangıç sürümünde üç sınıfta toplam 27 test metodu yalnızca `TODO` 
 | 2 | Elle inceleme | `AccountServiceWhiteBoxTest.java` · 24 | 4 boş test | Test kapsamı | Koşulların farklı sonuçlarını sınamak ve dal kapsamını ölçmek |
 | 3 | Elle inceleme | `AccountControllerIntegrationTest.java` · 22 | 3 boş test | Test kapsamı | HTTP durum kodunu ve JSON gövdesini doğrulamak |
 
-Bu gözlemler başlangıçtaki test şablonlarını tanımlar. Uygulama hataları, ilgili gereksinim ve hatayı gösteren testle birlikte Bölüm 9'da raporlanacaktır.
+Bu gözlemler başlangıçtaki test şablonlarını tanımlar. Uygulama hataları, ilgili gereksinim ve hatayı gösteren testle birlikte Bölüm 9'da raporlanmıştır.
 
 ---
 
 ## 2. Kara Kutu Test Vakaları
+
+Beklenen sonuçlar gereksinim belgesindeki kurallardan çıkarıldı. Her vaka için test edilen girdi, beklenen davranış ve gözlenen sonuç karşılaştırıldı.
+
+| Teknik | Çalıştırma | Hata gösteren | Bulgu |
+|---|---|---|---|
+| Denklik sınıfı | 5 | 1 | H-01 |
+| Sınır değer analizi | 14 | 3 | H-01, H-02, H-03 |
+| Karar tablosu | 11 | 3 | H-06, H-07 |
+| Durum geçişi | 11 | 3 | H-04, H-05 |
+
+10 başarısız kontrol 7 ayrı kusura işaret etti. Örneğin sıfır tutarlı yatırma hem geçersiz denklik sınıfına hem de tutar sınırına girer.
 
 ### 2.1 Denklik Sınıfı Tablosu
 
@@ -100,7 +111,7 @@ Aynı tutarı iki farklı hesap türünde deneyerek para yatırma limitini karş
 
 ### 2.4 Durum Geçiş Tablosu
 
-Bölüm 4.2'deki 11 geçişi ayrı hesaplarla sınadım. Ret durumunda servis hata vermeli, hesap durumu ve bakiye korunmalıdır.
+GEREKSINIMLER.md belgesinin 4.2 bölümündeki 11 geçişi ayrı hesaplarla sınadım. Ret durumunda servis hata vermeli, hesap durumu ve bakiye korunmalıdır.
 
 | ID | İlk durum | TL | İşlem | Beklenen | Gerçekleşen | Test metodu |
 |---|---|---:|---|---|---|---|
@@ -120,7 +131,7 @@ Bölüm 4.2'deki 11 geçişi ayrı hesaplarla sınadım. Ret durumunda servis ha
 
 ## 3. Beyaz Kutu Test Sonuçları
 
-JaCoCo ölçümünde AccountServiceBlackBoxTest ve AccountServiceWhiteBoxTest birlikte çalıştırıldı. `hata` etiketli testler ölçüm dışında tutuldu. 31 kara kutu ve 18 beyaz kutu testi geçti.
+TDD özelliği eklenmeden önceki ab134b2 sürümünde yapılan JaCoCo ölçümünde AccountServiceBlackBoxTest ve AccountServiceWhiteBoxTest birlikte çalıştırıldı. `hata` etiketli testler ölçüm dışında tutuldu. 31 kara kutu ve 18 beyaz kutu testi geçti.
 
 | service paketi | Dal | Satır | JVM komutu |
 |---|---:|---:|---:|
@@ -274,6 +285,8 @@ Yerel HTTP ön kontrolünde koleksiyondaki istekler ve doğrulama betikleri Node
 ---
 
 ## 8. CI/CD Pipeline
+
+Son yerel API çalıştırmasında Checkstyle ihlali görülmedi. Hata etiketli testler ayrıldığında 88 test geçti. Bunların 31’i kara kutu, 18’i beyaz kutu, 25’i entegrasyon, 2’si TDD ve 12’si Cucumber testidir.
 GitHub Actions üzerinde BIL002 CI Pipeline #12, [08cfe6c](https://github.com/muvahhhid/bil002-bankaccount/commit/08cfe6c) commit'i için 46 saniyede başarıyla tamamlandı. Checkstyle, JaCoCo ve Surefire raporları üç ayrı dosya grubu olarak üretildi.
 
 Ana test adımı `-DexcludedGroups=hata` ile çalışır. Kusur gösteren testler `-Dgroups=hata` ile ayrı çalıştırılır. Bu adımda `continue-on-error: true` ayarlandığı için testlerin beklenen şekilde başarısız olması iş akışını durdurmaz. Özet bölümünde 22 testin 22'si kırmızı, 0'ı yeşildir. Bu sayı farklı hata sayısını göstermez. Örneğin aynı hata hem JUnit hem Cucumber ile doğrulanabilir.
@@ -283,6 +296,8 @@ Ana test adımı `-DexcludedGroups=hata` ile çalışır. Kusur gösteren testle
 ---
 
 ## 9. Bulunan Hatalar
+
+15 farklı bulgu kaydedildi. H-14 hem yerel API hem canlı serviste doğrulandı. H-15 yalnızca yerel eşzamanlılık denemesinde görüldü.
 
 | Hata No | Açıklama | Hangi Teknikle Bulundu | Etki Seviyesi |
 |---------|----------|------------------------|---------------|
@@ -445,40 +460,77 @@ Ana test adımı `-DexcludedGroups=hata` ile çalışır. Kusur gösteren testle
 
 ## 10. Sonuç ve Değerlendirme
 
+| Test grubu | Ana grupta geçen | Hata gösteren | Toplam |
+|---|---|---|---|
+| Kara kutu | 31 | 10 | 41 |
+| Beyaz kutu | 18 | 6 | 24 |
+| Entegrasyon | 25 | 1 | 26 |
+| TDD | 2 | 0 | 2 |
+| Cucumber (örnekler dahil) | 12 | 5 | 17 |
+| Toplam | 88 | 22 | 110 |
+
+Bu sayılar BankAccount API için JUnit ve Cucumber çalıştırmalarını kapsar. Postman, JMeter ve ikinci depodaki tarayıcı senaryoları ayrı değerlendirildi.
+
+### Bulguların karşılaştırılması
+
 Kara kutu testleri özellikle 0 TL, tam bakiye ve günlük limit gibi sınırları ortaya çıkardı. Karar tablosunda gönderen ve alıcı durumlarını ayrı ayrı değiştirerek donuk veya kapalı hesaba transfer yapılabildiğini gördüm. Beyaz kutu incelemesi, önceki güne ait çekimlerin toplama katılması gibi zamanla ilgili kontrolleri sınamamı sağladı. BDD senaryoları mevcut bulguları müşteri işlemleri üzerinden tekrar doğruladı.
 
 H-14 yalnızca HTTP yanıtı kontrol edildiğinde görüldü. Postman ile canlı serviste de aynı sonucu aldım. H-15 ise yalnızca yerel eşzamanlı çalıştırmada gözlendi. Canlı çalıştırmada bir zaman aşımı kaydedildi ancak tek başına bu durum belirli bir yazılım hatasına bağlanamaz.
+
+### Sonraki denemede yapılacaklar
 
 Yeniden başlasaydım aynı senaryoyu önce tek kullanıcıyla, ardından farklı kullanıcı sayılarıyla birkaç kez çalıştırırdım. Her turda son bakiyeyi işlem geçmişiyle de karşılaştırırdım. Böylece zaman aşımının olduğu durumlarda hangi işlemlerin kayda geçtiğini daha iyi değerlendirebilirdim.
 
 ---
 
-# KISIM 2 — Selenium + Cucumber (Web Otomasyonu)
+# KISIM 2 — Selenium + Cucumber
 
-> Ayrıntılı gereksinimler: [ODEV_KISIM2_SELENIUM_CUCUMBER.md](ODEV_KISIM2_SELENIUM_CUCUMBER.md)
+### K2.1 Seçilen uygulama
 
-### K2.1 Seçilen Uygulama
-- **Site / uygulama:**
-- **Neden seçildi:**
-- **Test edilen akışlar (en az 2):**
+[SauceDemo](https://www.saucedemo.com/) üzerinde giriş, sepet ve sipariş akışları sınandı. Site, demo hesaplarıyla gerçek bir ödeme yapmadan siparişin son adımına kadar ilerlemeyi sağlıyor. Her senaryo yeni bir Chrome oturumunda başlıyor. Bu sayede önceki senaryonun oturum ve sepet bilgileri sonraki testi etkilemiyor.
 
-### K2.2 Senaryo Tablosu
+### K2.2 Senaryo tablosu
 
-| Feature Dosyası | Senaryo Sayısı | Pozitif/Negatif | Scenario Outline? | Kısa Açıklama |
-|-----------------|:--------------:|:---------------:|:-----------------:|---------------|
-| | | | | |
+| Dosya | Tanım | Çalıştırma | Pozitif / negatif | Kontrol |
+|---|---|---|---|---|
+| giris.feature | 2 | 4 | 1 / 3 | Geçerli giriş, boş ad, boş parola, yanlış parola |
+| sepet.feature | 3 | 3 | 3 / 0 | Sayaç, ürün adı, son ürünün çıkarılması |
+| siparis.feature | 3 | 3 | 2 / 1 | Onay, eksik posta kodu, iptal sonrası sepet |
+| Toplam | 8 | 10 | 6 / 4 | Tüm doğrulamalar geçti. |
 
-### K2.3 Page Object Model Yapısı
+Giriş dosyasında tek bir Scenario Outline, Examples tablosundaki üç satır için ayrı ayrı çalışır. Negatif örneklerde testin geçmesi, uygulamanın beklenen uyarıyı gösterdiği anlamına gelir.
 
-| Page Sınıfı | Sorumluluğu (hangi sayfa/eleman) |
-|-------------|----------------------------------|
-| | |
+### K2.3 Page Object Model yapısı
 
-### K2.4 Bekleme (Wait) Stratejisi
-(Nerede `WebDriverWait` / `ExpectedConditions` kullanıldı?)
+| Sayfa sınıfı | Sorumluluk |
+|---|---|
+| LoginPage | Giriş formunu açar, kullanıcı bilgilerini gönderir ve hata mesajını okur. |
+| InventoryPage | Ürün kataloğunu doğrulamaya hazırlar, sırt çantasını ekler ve sepet sayacını okur. |
+| CartPage | Ürün adını okur, ürünü kaldırır, sepetin boşalmasını bekler ve teslimat formunu açar. |
+| CheckoutPage | Formu doldurur, iptal veya onay işlemini gerçekleştirir ve sonuç metnini okur. |
 
-### K2.5 Karşılaşılan Sorunlar ve Çözümler
-(Kırılgan locator, dinamik içerik, zamanlama vb.)
+Ortak Page sınıfı bekleme ve tıklama işlemlerini yönetir. StoreSteps, Gherkin adımlarını sayfa metotlarına bağlar ve beklenen değerleri JUnit ile karşılaştırır. CucumberTestRunner, üç dosyayı features dizininden yükler.
 
-### K2.6 Çalıştırma Sonucu
-(`mvn test` çıktısı veya Cucumber HTML raporu ekran görüntüsü)
+### K2.4 Bekleme stratejisi
+
+WebDriverWait en fazla 12 saniye bekler. Metin okunmadan önce öğenin görünürlüğü, tıklamadan önce öğenin tıklanabilir olması kontrol edilir. Son ürün kaldırılınca sepet listesinin görünür ve ürün sayısının sıfır olması beklenir. Sabit süreli Thread.sleep kullanılmadı.
+
+### K2.5 Karşılaşılan sorunlar ve çözümler
+
+Sepet ekranı açılmadan ürün sayısına bakılırsa boş bir sonuç yanlışlıkla başarılı sayılabilir. Bu riski azaltmak için önce sepet listesinin açıldığı doğrulandı. Teslimat formu iptal edildiğinde hem ürün adı hem sepet sayacı kontrol edildi.
+
+Windows terminalinde bazı Türkçe karakterler soru işareti olarak göründü. Sonucu Maven test sayıları ve Cucumber HTML raporuyla karşılaştırdım. Test başarısız olursa After adımı ekran görüntüsünü rapora ekler ve tarayıcıyı kapatır.
+
+### K2.6 Çalıştırma sonucu
+
+Windows 11 üzerinde OpenJDK 17.0.19, Selenium 4.32.0 ve Cucumber 7.22.2 ile Chrome kullanıldı. Maven, CucumberTestRunner süresini 18,49 saniye olarak bildirdi. HTML özeti süreyi 18 saniye olarak gösterdi.
+
+```text
+mvn test
+Tests run: 10, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+```
+
+![Cucumber HTML raporu — 10 başarılı senaryo çalıştırması](img/cucumber-ui.webp)
+
+Başsız çalıştırma için `mvn test "-Dheadless=true"` kullanılır. HTML çıktısı `target/cucumber.html` dosyasına yazılır.
