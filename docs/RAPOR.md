@@ -209,6 +209,34 @@ Yerel Spring Boot uygulamasında `Magomed Test` adına 1.000 TL başlangıç bak
 
 Tablodaki HTTP kodları, aynı girdilerle yapılan ayrı bir yerel çalıştırmada doğrulandı. Hesap numarası her çalıştırmada sistem tarafından üretilir.
 
+### MockMvc ile entegrasyon testleri
+
+Spring Boot test ortamında MockMvc ile istekler denetleyiciden H2 veritabanına kadar işlendi. 12 temel uç nokta ile TDD kapsamında eklenen özet için toplam 26 test çalıştırıldı. Her satırda bir başarılı istek ve bir olumsuz durum vardır. 25 test geçti, R-10.2 ihlali H-14 olarak kaydedildi.
+
+| İstek | Başarı kodu | Olumsuz durum | Beklenen / alınan |
+|---|---:|---|---|
+| POST /api/accounts | 201 | Boş ad | 400 / 400 |
+| GET /api/accounts | 200 | XML yanıt talebi | 406 / 406 |
+| GET /api/accounts/{no} | 200 | Olmayan hesap | 404 / **200** |
+| POST /api/accounts/{no}/deposit | 200 | Eksik tutar | 400 / 400 |
+| POST /api/accounts/{no}/withdraw | 200 | Yetersiz bakiye | 422 / 422 |
+| POST /api/accounts/{no}/freeze | 200 | Kapalı hesap | 409 / 409 |
+| POST /api/accounts/{no}/unfreeze | 200 | Aktif hesap | 409 / 409 |
+| POST /api/accounts/{no}/close | 200 | İkinci kapatma | 409 / 409 |
+| POST /api/accounts/{no}/interest | 200 | Donuk hesap | 409 / 409 |
+| GET /api/accounts/{no}/transactions | 200 | Olmayan hesap | 404 / 404 |
+| POST /api/transactions/transfer | 200 | Yetersiz bakiye | 422 / 422 |
+| GET /api/transactions/{no} | 200 | Olmayan hesap | 404 / 404 |
+| GET /api/accounts/{no}/summary | 200 | Olmayan hesap | 404 / 404 |
+
+Listeleme işleminde zorunlu girdi bulunmadığı için olumsuz senaryoda yalnızca XML kabul eden bir istemci kullanıldı. Başarısız transferden sonra iki hesabın bakiyesi de yeniden sorgulandı. Özet testinde transferin işlem sayısına dahil olduğu, yatırma ve çekme tutarlarını değiştirmediği doğrulandı.
+
+### Postman koleksiyonu
+
+[27 istek içeren koleksiyon](postman/bankaccount.postman_collection.json) temel API için hazırlandı. Her çalıştırmada yeni hesaplar açılır. Numaralar `hesapNo`, `aliciNo` ve `bosNo` ortam değişkenlerinde tutulur. Kişisel sunucu adresi yalnızca yerel `baseUrl` değişkenine girilir. Özet uç noktası yerel projeye özgü olduğu için MockMvc ile sınandı.
+
+Yerel HTTP ön kontrolünde koleksiyondaki istekler ve doğrulama betikleri Node.js ile çalıştırıldı. 26 kontrol geçti. 27. istekte 404 yerine 200 alındı. Bu sonuçlar yerel uygulamaya aittir.
+
 ---
 
 ## 7. Performans Testi Sonuçları
@@ -242,6 +270,7 @@ Tablodaki HTTP kodları, aynı girdilerle yapılan ayrı bir yerel çalıştırm
 | H-11 | Önceki günün çekimleri bugüne ekleniyor. | Beyaz kutu | Yüksek |
 | H-12 | Reddedilen yatırma geçmişte görünmüyor. | Beyaz kutu | Düşük |
 | H-13 | Reddedilen çekim geçmişte görünmüyor. | Beyaz kutu | Düşük |
+| H-14 | Olmayan hesap sorgusu 200 dönüyor. | API entegrasyonu | Orta |
 
 ### H-01 · Sıfır tutarlı para yatırma
 
@@ -363,6 +392,15 @@ Tablodaki HTTP kodları, aynı girdilerle yapılan ayrı bir yerel çalıştırm
 - **Gerçekleşen** — Geçmiş boş döndü.
 - **Yakalayan test** — `AccountServiceWhiteBoxTest.reddedilenCekimKaydi` (beyaz kutu, `@Tag("hata")`).
 - **Etki** — Düşük
+
+### H-14 · Olmayan hesap için başarılı HTTP yanıtı
+
+- **Gereksinim** — R-10.2 ve Bölüm 7.
+- **Tekrar üretme** — GET /api/accounts/0000000000 isteği gönderilir.
+- **Beklenen** — HTTP 404 ve hesabın bulunamadığını açıklayan JSON hata gövdesi.
+- **Gerçekleşen** — HTTP 200 ve boş gövde. İstemci bulunmayan hesabı başarılı bir sorgu olarak yorumlayabilir.
+- **Yakalayan test** — `AccountControllerIntegrationTest.getAccount_bulunamayan_404Donmeli` (`@Tag("hata")`), koleksiyon isteği 27.
+- **Teknik ve etki** — API entegrasyonu, Orta (yanlış HTTP kodu).
 
 ---
 

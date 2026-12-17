@@ -1,0 +1,901 @@
+{
+  "info": {
+    "name": "BIL002 BankAccount API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Sırayla çalıştırın. baseUrl sonunda / olmamalıdır. Son istek R-10.2 kuralını sınar."
+  },
+  "item": [
+    {
+      "name": "01 Kaynak hesabı aç",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/accounts",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"ownerName\": \"Test hesapNo\", \"accountType\": \"STANDARD\", \"initialBalance\": 1200}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.environment.unset(\"hesapNo\");",
+              "pm.test(\"HTTP 201 ve yanıt içeriği\", function () {",
+              "  pm.expect(pm.response.code).to.equal(201);",
+              "  const r = pm.response.json();",
+              "  pm.expect(/^[0-9]{10}$/.test(r.accountNumber) && r.balance === 1200 && r.status === \"ACTIVE\").to.equal(true);",
+              "  pm.environment.set(\"hesapNo\", String(r.accountNumber));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Alıcı hesabı aç",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/accounts",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"ownerName\": \"Test aliciNo\", \"accountType\": \"STANDARD\", \"initialBalance\": 0}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.environment.unset(\"aliciNo\");",
+              "pm.test(\"HTTP 201 ve yanıt içeriği\", function () {",
+              "  pm.expect(pm.response.code).to.equal(201);",
+              "  const r = pm.response.json();",
+              "  pm.expect(/^[0-9]{10}$/.test(r.accountNumber) && r.balance === 0 && r.status === \"ACTIVE\").to.equal(true);",
+              "  pm.environment.set(\"aliciNo\", String(r.accountNumber));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Geçersiz isim",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/accounts",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"ownerName\": \"\", \"accountType\": \"STANDARD\", \"initialBalance\": 0}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400 ve yanıt içeriği\", function () {",
+              "  pm.expect(pm.response.code).to.equal(400);",
+              "  const r = pm.response.json();",
+              "  pm.expect(r.status === 400 && Boolean(r.message)).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Hesap listesi",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/accounts",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 ve yanıt içeriği\", function () {",
+              "  pm.expect(pm.response.code).to.equal(200);",
+              "  const r = pm.response.json();",
+              "  pm.expect(r.some(a => a.accountNumber === pm.environment.get(\"hesapNo\"))).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Hesap bilgisi",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/accounts/{{hesapNo}}",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 ve yanıt içeriği\", function () {",
+              "  pm.expect(pm.response.code).to.equal(200);",
+              "  const r = pm.response.json();",
+              "  pm.expect(r.balance === 1200 && r.accountNumber === pm.environment.get(\"hesapNo\")).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Para yatır",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/accounts/{{hesapNo}}/deposit",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"amount\": 100}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 ve yanıt içeriği\", function () {",
+              "  pm.expect(pm.response.code).to.equal(200);",
+              "  const r = pm.response.json();",
+              "  pm.expect(r.balance === 1300).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Eksik tutar",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/accounts/{{hesapNo}}/deposit",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400 ve yanıt içeriği\", function () {",
+              "  pm.expect(pm.response.code).to.equal(400);",
+              "  const r = pm.response.json();",
+              "  pm.expect(r.status === 400 && Boolean(r.message)).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Para çek",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/accounts/{{hesapNo}}/withdraw",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"amount\": 100}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 ve yanıt içeriği\", function () {",
+              "  pm.expect(pm.response.code).to.equal(200);",
+              "  const r = pm.response.json();",
+              "  pm.expect(r.balance === 1200).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Yetersiz bakiye",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/accounts/{{hesapNo}}/withdraw",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"amount\": 1300}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422 ve yanıt içeriği\", function () {",
+              "  pm.expect(pm.response.code).to.equal(422);",
+              "  const r = pm.response.json();",
+              "  pm.expect(r.status === 422 && Boolean(r.message)).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Aylık faiz",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/accounts/{{hesapNo}}/interest",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 ve yanıt içeriği\", function () {",
+              "  pm.expect(pm.response.code).to.equal(200);",
+              "  const r = pm.response.json();",
+              "  pm.expect(r.balance === 1203).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Dondur",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/accounts/{{hesapNo}}/freeze",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 ve yanıt içeriği\", function () {",
+              "  pm.expect(pm.response.code).to.equal(200);",
+              "  const r = pm.response.json();",
+              "  pm.expect(r.status === \"FROZEN\").to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Donuk hesaba faiz",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/accounts/{{hesapNo}}/interest",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409 ve yanıt içeriği\", function () {",
+              "  pm.expect(pm.response.code).to.equal(409);",
+              "  const r = pm.response.json();",
+              "  pm.expect(r.status === 409 && Boolean(r.message)).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Yeniden etkinleştir",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/accounts/{{hesapNo}}/unfreeze",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 ve yanıt içeriği\", function () {",
+              "  pm.expect(pm.response.code).to.equal(200);",
+              "  const r = pm.response.json();",
+              "  pm.expect(r.status === \"ACTIVE\").to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 Aktif hesabı çözme",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/accounts/{{hesapNo}}/unfreeze",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409 ve yanıt içeriği\", function () {",
+              "  pm.expect(pm.response.code).to.equal(409);",
+              "  const r = pm.response.json();",
+              "  pm.expect(r.status === 409 && Boolean(r.message)).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 Transfer 1300 TL",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/transactions/transfer",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"fromAccount\": \"{{hesapNo}}\", \"toAccount\": \"{{aliciNo}}\", \"amount\": 1300}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422 ve yanıt içeriği\", function () {",
+              "  pm.expect(pm.response.code).to.equal(422);",
+              "  const r = pm.response.json();",
+              "  pm.expect(r.status === 422 && Boolean(r.message)).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 Transfer 200 TL",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/transactions/transfer",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"fromAccount\": \"{{hesapNo}}\", \"toAccount\": \"{{aliciNo}}\", \"amount\": 200}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 ve yanıt içeriği\", function () {",
+              "  pm.expect(pm.response.code).to.equal(200);",
+              "  const r = pm.response.json();",
+              "  pm.expect(r.amount === 200 && r.toAccount === pm.environment.get(\"aliciNo\")).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 Kaynak bakiyesi",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/accounts/{{hesapNo}}",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 ve yanıt içeriği\", function () {",
+              "  pm.expect(pm.response.code).to.equal(200);",
+              "  const r = pm.response.json();",
+              "  pm.expect(r.balance === 1003).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 Alıcı bakiyesi",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/accounts/{{aliciNo}}",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 ve yanıt içeriği\", function () {",
+              "  pm.expect(pm.response.code).to.equal(200);",
+              "  const r = pm.response.json();",
+              "  pm.expect(r.balance === 200).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 İşlem geçmişi accounts/{{hesapNo}}/transactions",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/accounts/{{hesapNo}}/transactions",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 ve yanıt içeriği\", function () {",
+              "  pm.expect(pm.response.code).to.equal(200);",
+              "  const r = pm.response.json();",
+              "  pm.expect(r[0].type === \"TRANSFER\" && r[0].amount === 200 && r[0].status === \"SUCCESS\").to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20 İşlem geçmişi transactions/{{aliciNo}}",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/transactions/{{aliciNo}}",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 ve yanıt içeriği\", function () {",
+              "  pm.expect(pm.response.code).to.equal(200);",
+              "  const r = pm.response.json();",
+              "  pm.expect(r[0].type === \"TRANSFER\" && r[0].amount === 200 && r[0].status === \"SUCCESS\").to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "21 Olmayan hesabın geçmişi",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/transactions/0000000000",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404 ve yanıt içeriği\", function () {",
+              "  pm.expect(pm.response.code).to.equal(404);",
+              "  const r = pm.response.json();",
+              "  pm.expect(r.status === 404 && Boolean(r.message)).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "22 Olmayan hesabın hareketleri",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/accounts/0000000000/transactions",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404 ve yanıt içeriği\", function () {",
+              "  pm.expect(pm.response.code).to.equal(404);",
+              "  const r = pm.response.json();",
+              "  pm.expect(r.status === 404 && Boolean(r.message)).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "23 Kapatılacak hesabı aç",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/accounts",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"ownerName\": \"Test bosNo\", \"accountType\": \"STANDARD\", \"initialBalance\": 0}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.environment.unset(\"bosNo\");",
+              "pm.test(\"HTTP 201 ve yanıt içeriği\", function () {",
+              "  pm.expect(pm.response.code).to.equal(201);",
+              "  const r = pm.response.json();",
+              "  pm.expect(/^[0-9]{10}$/.test(r.accountNumber) && r.balance === 0 && r.status === \"ACTIVE\").to.equal(true);",
+              "  pm.environment.set(\"bosNo\", String(r.accountNumber));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "24 Kapalı hesap kontrolü close",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/accounts/{{bosNo}}/close",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 ve yanıt içeriği\", function () {",
+              "  pm.expect(pm.response.code).to.equal(200);",
+              "  const r = pm.response.json();",
+              "  pm.expect(r.status === \"CLOSED\").to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "25 Kapalı hesap kontrolü close",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/accounts/{{bosNo}}/close",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409 ve yanıt içeriği\", function () {",
+              "  pm.expect(pm.response.code).to.equal(409);",
+              "  const r = pm.response.json();",
+              "  pm.expect(r.status === 409 && Boolean(r.message)).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "26 Kapalı hesap kontrolü freeze",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/accounts/{{bosNo}}/freeze",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409 ve yanıt içeriği\", function () {",
+              "  pm.expect(pm.response.code).to.equal(409);",
+              "  const r = pm.response.json();",
+              "  pm.expect(r.status === 409 && Boolean(r.message)).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "27 H-14 Olmayan hesap 404 dönmeli",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/accounts/0000000000",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404 ve yanıt içeriği\", function () {",
+              "  pm.expect(pm.response.code).to.equal(404);",
+              "  const r = pm.response.json();",
+              "  pm.expect(r.status === 404 && Boolean(r.message)).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
