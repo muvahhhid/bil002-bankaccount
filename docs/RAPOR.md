@@ -119,14 +119,35 @@ Bölüm 4.2'deki 11 geçişi ayrı hesaplarla sınadım. Ret durumunda servis ha
 ---
 
 ## 3. Beyaz Kutu Test Sonuçları
-(JaCoCo ekran görüntüsü ve açıklama)
 
-- Branch Coverage: %
-- Statement Coverage: %
+JaCoCo ölçümünde AccountServiceBlackBoxTest ve AccountServiceWhiteBoxTest birlikte çalıştırıldı. `hata` etiketli testler ölçüm dışında tutuldu. 31 kara kutu ve 18 beyaz kutu testi geçti.
 
-| Metot | Dal (koşul) | Test Metodu | Kapsandı mı? |
-|-------|-------------|-------------|--------------|
-| | | | |
+| service paketi | Dal | Satır | JVM komutu |
+|---|---:|---:|---:|
+| AccountService | 48/48 | 107/107 | 556/556 |
+| TransactionService | Dal yok | 14/14 | 66/66 |
+| Toplam | 48/48 (%100) | 121/121 (%100) | 622/622 (%100) |
+
+%80 dal kapsama hedefi aşıldı. Kapsanmayan dal yoktur. JaCoCo doğrudan ifade (statement) sayısı vermediği için satır ve komut ölçümleri ayrı gösterildi.
+
+| Metot | Koşul veya davranış | Örnek test metotları | Kapsandı mı? |
+|---|---|---|---|
+| createAccount | Ad, tür, varsayılan bakiye | bosAdReddedilir, gecersizTurReddedilir, varsayilanBakiyeVeArama | Evet |
+| deposit, requireActive | Tutar ve hesap durumu | gecersizYatirma, donukHesaptaFaizVeYatirmaReddedilir | Evet |
+| checkDepositLimit | Tür ve tek işlem limiti | deposit_standardHesaba15000TL, deposit_premiumHesaba15000TL | Evet |
+| withdraw, transfer | null, negatif ve sıfır | gecersizCekimVeTransfer | Evet |
+| ensureSufficientBalance | Yetersiz bakiye | BVA testleri, withdraw_gunlukLimitKontrol_standart | Evet |
+| checkDailyWithdrawalLimit | İki tür için toplamın limiti aşması | withdraw_gunlukLimitKontrol_standart, withdraw_gunlukLimitKontrol_premium | Evet |
+| calculateInterest | %3 ve %5 | calculateInterest_standartHesap_dogruFaiz, calculateInterest_premiumHesap_dogruFaiz | Evet |
+| validateTransferParties, transfer | Kaynak durumu ve bakiye | transfer_kaynakDondurulmus_reddedilmeli, transfer_yetersizBakiye_reddedilmeli | Evet |
+| freezeAccount, unfreezeAccount, closeAccount | Geçerli ve geçersiz durumlar | hesap_aktiftenDonduruldu, hesap_aktifHesapCozulemez, hesap_kapaliTekrarKapatilamaz | Evet |
+| TransactionService | Kayıt, geçmiş sırası, çekim toplamı | gecmisVeGunlukToplam | Evet |
+
+Tam dal kapsamı eksik kontrolleri göstermez. Örneğin çekim sırasında hesap durumunu denetleyen bir dal bulunmadığından H-09 ancak dondurulmuş hesapla yapılan ayrı denemede ortaya çıktı.
+
+[JaCoCo CSV](kapsama/jacoco.csv)
+
+![JaCoCo service paketi](img/jacoco.png)
 
 ---
 
@@ -191,6 +212,12 @@ Tablodaki HTTP kodları, aynı girdilerle yapılan ayrı bir yerel çalıştırm
 | H-05 | Dondurulmuş hesap tekrar dondurulabiliyor. | ST-05 | Yüksek |
 | H-06 | Aktif olmayan hedef hesaba transfer yapılabiliyor. | DT-03 ve DT-07 | Kritik |
 | H-07 | Aynı hesaba transfer kabul ediliyor. | DT-04 | Yüksek |
+| H-08 | Negatif açılış bakiyesi kabul ediliyor. | Beyaz kutu | Yüksek |
+| H-09 | Dondurulmuş hesaptan para çekilebiliyor. | Beyaz kutu | Kritik |
+| H-10 | Aylık faizin kuruş kısmı kayboluyor. | Beyaz kutu | Kritik |
+| H-11 | Önceki günün çekimleri bugüne ekleniyor. | Beyaz kutu | Yüksek |
+| H-12 | Reddedilen yatırma geçmişte görünmüyor. | Beyaz kutu | Düşük |
+| H-13 | Reddedilen çekim geçmişte görünmüyor. | Beyaz kutu | Düşük |
 
 ### H-01 · Sıfır tutarlı para yatırma
 
@@ -258,6 +285,60 @@ Tablodaki HTTP kodları, aynı girdilerle yapılan ayrı bir yerel çalıştırm
 - **Yakalayan test** — `AccountServiceBlackBoxTest.transfer_ayniHesap_reddedilmeli` (`@Tag("hata")`).
 - **Teknik** — Karar tablosu
 - **Etki** — Yüksek
+
+### H-08 · Negatif açılış bakiyesi kabul ediliyor
+
+- **Gereksinim** — R-1.4
+- **Tekrar üretme** — STANDARD hesap için −1 TL başlangıç bakiyesi girilir.
+- **Beklenen** — Talep reddedilir.
+- **Gerçekleşen** — Servis hata vermeden hesabı açtı.
+- **Yakalayan test** — `AccountServiceWhiteBoxTest.negatifAcilisReddedilmeli` (beyaz kutu, `@Tag("hata")`).
+- **Etki** — Yüksek
+
+### H-09 · Dondurulmuş hesaptan para çekilebiliyor
+
+- **Gereksinim** — R-3.3, G-4
+- **Tekrar üretme** — 100 TL bakiyeli STANDARD hesap dondurulur ve 10 TL çekilir.
+- **Beklenen** — Çekim reddedilir ve bakiye 100 TL kalır.
+- **Gerçekleşen** — Çekim gerçekleşti ve bakiye 90 TL oldu.
+- **Yakalayan test** — `AccountServiceWhiteBoxTest.donukHesaptanCekimReddedilmeli` (beyaz kutu, `@Tag("hata")`).
+- **Etki** — Kritik
+
+### H-10 · Aylık faizin kuruş kısmı kayboluyor
+
+- **Gereksinim** — R-8.3, R-8.4
+- **Tekrar üretme** — 1.000 TL bakiyeli STANDARD hesaba aylık faiz uygulanır.
+- **Beklenen** — 1.000 × 0,03 / 12 = 2,50 TL faiz ile bakiye 1.002,50 TL olur.
+- **Gerçekleşen** — Tam sayı bölmesi nedeniyle bakiye 1.002 TL oldu.
+- **Yakalayan test** — `AccountServiceWhiteBoxTest.faizKurusHassasiyeti` (beyaz kutu, `@Tag("hata")`).
+- **Etki** — Kritik
+
+### H-11 · Önceki günün çekimleri bugüne ekleniyor
+
+- **Gereksinim** — G-6, Bölüm 3, R-3.5
+- **Tekrar üretme** — 1.000 TL bakiyeli hesaptan 100 TL çekilir. Test veritabanında bu kaydın zamanı dün 12.00 olarak ayarlanır. Bugün 20 TL çekilip günlük toplam sorgulanır.
+- **Beklenen** — Yalnızca 20 TL sayılır.
+- **Gerçekleşen** — Tarih filtresi olmadığı için toplam 120 TL oldu.
+- **Yakalayan test** — `AccountServiceWhiteBoxTest.dununCekimiBuguneEklenmemeli` (beyaz kutu, `@Tag("hata")`).
+- **Etki** — Yüksek
+
+### H-12 · Reddedilen yatırma geçmişte görünmüyor
+
+- **Gereksinim** — R-2.7, Bölüm 6
+- **Tekrar üretme** — 100 TL bakiyeli STANDARD hesaba 10.001 TL yatırma isteği reddedilince geçmiş sorgulanır.
+- **Beklenen** — Bir DEPOSIT / FAILED kaydı ve 100 TL bakiye görünür.
+- **Gerçekleşen** — Geçmiş boş döndü.
+- **Yakalayan test** — `AccountServiceWhiteBoxTest.reddedilenYatirmaKaydi` (beyaz kutu, `@Tag("hata")`).
+- **Etki** — Düşük
+
+### H-13 · Reddedilen çekim geçmişte görünmüyor
+
+- **Gereksinim** — R-3.8, Bölüm 6
+- **Tekrar üretme** — 100 TL bakiyeli STANDARD hesaptan 101 TL çekme isteği reddedilince geçmiş sorgulanır.
+- **Beklenen** — Bir WITHDRAWAL / FAILED kaydı ve 100 TL bakiye görünür.
+- **Gerçekleşen** — Geçmiş boş döndü.
+- **Yakalayan test** — `AccountServiceWhiteBoxTest.reddedilenCekimKaydi` (beyaz kutu, `@Tag("hata")`).
+- **Etki** — Düşük
 
 ---
 
