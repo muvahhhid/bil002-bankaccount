@@ -152,22 +152,46 @@ Tam dal kapsamı eksik kontrolleri göstermez. Örneğin çekim sırasında hesa
 ---
 
 ## 4. TDD Uygulaması
-(Hangi özellik için, nasıl uygulandı)
 
-- **Özellik:**
-- **Kırmızı (Red):** Yazılan başarısız test ve hata çıktısı
-- **Yeşil (Green):** Testi geçiren en küçük kod değişikliği
-- **Yeniden düzenleme (Refactor):** Yapılan iyileştirme
-- **İlgili commit'ler:**
+**Hesap özeti** — `GET /api/accounts/{no}/summary` bir hesabın başarılı para yatırma ve çekme tutarlarını ayrı ayrı toplar. İşlem sayısı, hesap geçmişindeki tüm kayıtların sayısıdır. Açılış bakiyesi yatırma işlemi sayılmaz.
+
+### 4.1 Kırmızı — [ac5cf57](https://github.com/muvahhhid/bil002-bankaccount/commit/ac5cf57)
+
+`AccountSummaryTest` içinde MockMvc ile iki istek gönderildi. İlk hesapta 200 ve 50 TL yatırma, 40 TL çekme yapıldı. Başka hesaba yatırılan 500 TL hesaba katılmamalıdır. Beklenen sonuç 250 TL yatırma, 40 TL çekme ve 3 işlemdir. İkinci hesap 700 TL ile açıldı, işlem görmediği için üç değer de sıfır olmalıdır.
+
+Uç nokta henüz tanımlanmadığı için iki istek de HTTP 404 döndürdü.
+
+```text
+AccountSummaryTest.hesapOzetiYalnizcaSecilenHesabinIslemleriniToplar:33 Status expected:<200> but was:<404>
+AccountSummaryTest.islemsizHesabinOzetiSifirdir:43 Status expected:<200> but was:<404>
+Tests run: 2, Failures: 2, Errors: 0, Skipped: 0
+BUILD FAILURE
+```
+
+### 4.2 Yeşil — [9e51892](https://github.com/muvahhhid/bil002-bankaccount/commit/9e51892)
+
+`AccountController` içinde hesap geçmişi okunarak tutarlar BigDecimal ile toplandı. `AccountSummary` yanıtında `totalDeposited`, `totalWithdrawn` ve `transactionCount` alanları döndürüldü. İki test de değişiklik yapılmadan geçti.
+
+### 4.3 Yeniden düzenleme — [22ebcfd](https://github.com/muvahhhid/bil002-bankaccount/commit/22ebcfd)
+
+Hesabın varlığını AccountService kontrol eder. TransactionService işlem geçmişini okuyup özeti hesaplar. AccountController isteği ilgili servise iletir. Aynı iki test yeniden geçti. Bu aşamada `hata` etiketi dışarıda bırakıldığında toplam 56 test geçti, Checkstyle ihlali görülmedi.
 
 ---
 
 ## 5. BDD Senaryoları
-(Feature dosyalarının listesi ve açıklamaları)
 
-| Feature Dosyası | Senaryo Sayısı | Açıklama | Sonuç |
-|-----------------|----------------|----------|-------|
-| | | | |
+Senaryolar `src/test/resources/features/` altında, adımlar `BankacilikAdimlari.java` içindedir. Her senaryo kendi hesaplarını oluşturur. Para çekme ve faiz için aynı adımlar iki hesap türüyle çalıştırıldı. Transfer senaryolarında her iki hesabın bakiyesi de kontrol edildi.
+
+| Dosya | Çalışan örnek | Geçen | @hata | Kontrol edilen davranış |
+|---|---:|---:|---|---|
+| para_cekme.feature | 3 | 2 | H-02 | İki hesap türünde çekim ve bakiyenin tamamını çekme |
+| transfer.feature | 3 | 2 | H-06 | Başarılı transfer, yetersiz bakiye, dondurulmuş alıcı |
+| hesap_durumu.feature | 3 | 2 | H-04 | Dondurma ve çözme, sıfır ve pozitif bakiyeyle kapatma |
+| faiz.feature | 3 | 2 | H-10 | İki faiz oranı ve kuruş hassasiyeti |
+| hesap_acma.feature | 3 | 2 | H-08 | Varsayılan bakiye, boş ad, negatif tutar |
+| **Toplam** | **15** | **10** | **5** | |
+
+Her Examples satırı ayrı çalıştırma sayıldı. Şablondaki iki örnek bu tabloya dahil edilmedi. Beş `@hata` senaryosu Bölüm 9'daki mevcut bulguları yeniden üretti. Örneğin 1.000 TL için beklenen 1.002,50 TL yerine 1.002 TL görüldü (H-10).
 
 ---
 
