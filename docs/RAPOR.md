@@ -274,7 +274,11 @@ Yerel HTTP ön kontrolünde koleksiyondaki istekler ve doğrulama betikleri Node
 ---
 
 ## 8. CI/CD Pipeline
-(GitHub Actions ekran görüntüsü)
+GitHub Actions üzerinde BIL002 CI Pipeline #12, [08cfe6c](https://github.com/muvahhhid/bil002-bankaccount/commit/08cfe6c) commit'i için 46 saniyede başarıyla tamamlandı. Checkstyle, JaCoCo ve Surefire raporları üç ayrı dosya grubu olarak üretildi.
+
+Ana test adımı `-DexcludedGroups=hata` ile çalışır. Kusur gösteren testler `-Dgroups=hata` ile ayrı çalıştırılır. Bu adımda `continue-on-error: true` ayarlandığı için testlerin beklenen şekilde başarısız olması iş akışını durdurmaz. Özet bölümünde 22 testin 22'si kırmızı, 0'ı yeşildir. Bu sayı farklı hata sayısını göstermez. Örneğin aynı hata hem JUnit hem Cucumber ile doğrulanabilir.
+
+![BIL002 CI Pipeline #12 — başarılı çalıştırma ve hata özeti](img/actions-12.webp)
 
 ---
 
