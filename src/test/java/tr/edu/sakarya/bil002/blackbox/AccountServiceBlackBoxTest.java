@@ -292,52 +292,311 @@ class AccountServiceBlackBoxTest {
         assertEquals(AccountStatus.ACTIVE, sonuc.getStatus());
     }
 
-    // ===================== DURUM GEÇİŞ TESTLERİ =====================
+    // Durum geçişleri · Gereksinimler 4.2
 
     @Test
+    @Tag("st")
     void hesap_aktiftenDonduruldu() {
-        // TODO
+        // ST-01
+        String no = hesapAc("STANDARD", 100.0);
+
+        accountService.freezeAccount(no);
+
+        hesapDogrula(no, AccountStatus.FROZEN, 100.0);
     }
 
     @Test
-    void hesap_donduruldutanAktife() {
-        // TODO
+    @Tag("st")
+    void hesap_aktifHesapCozulemez() {
+        // ST-02
+        String no = hesapAc("STANDARD", 100.0);
+
+        assertThrows(InvalidAccountStateException.class, () -> accountService.unfreezeAccount(no));
+
+        hesapDogrula(no, AccountStatus.ACTIVE, 100.0);
     }
 
     @Test
+    @Tag("st")
     void hesap_aktiftenKapali() {
-        // TODO
+        // ST-03
+        String no = hesapAc("STANDARD", 0.0);
+
+        accountService.closeAccount(no);
+
+        hesapDogrula(no, AccountStatus.CLOSED, 0.0);
     }
 
     @Test
-    void hesap_kapaliHesapYenidenAcilamaz() {
-        // TODO
+    @Tag("st")
+    @Tag("hata") // H-04
+    void hesap_bakiyeliAktifKapatilamaz() {
+        // ST-04
+        String no = hesapAc("STANDARD", 100.0);
+
+        assertThrows(InvalidAccountStateException.class, () -> accountService.closeAccount(no),
+                () -> "Son durum: " + durumVeBakiye(no));
+
+        hesapDogrula(no, AccountStatus.ACTIVE, 100.0);
     }
 
     @Test
+    @Tag("st")
+    @Tag("hata") // H-05
+    void hesap_tekrarDondurulamaz() {
+        // ST-05
+        String no = hesapAc("STANDARD", 100.0);
+        accountService.freezeAccount(no);
+
+        assertThrows(InvalidAccountStateException.class, () -> accountService.freezeAccount(no),
+                () -> "Son durum: " + durumVeBakiye(no));
+
+        hesapDogrula(no, AccountStatus.FROZEN, 100.0);
+    }
+
+    @Test
+    @Tag("st")
+    void hesap_donduruldutanAktife() {
+        // ST-06
+        String no = hesapAc("STANDARD", 100.0);
+        accountService.freezeAccount(no);
+
+        accountService.unfreezeAccount(no);
+
+        hesapDogrula(no, AccountStatus.ACTIVE, 100.0);
+    }
+
+    @Test
+    @Tag("st")
     void hesap_dondurulmusHesapKapatma_bakiyeSifirsa() {
-        // TODO
+        // ST-07
+        String no = hesapAc("STANDARD", 0.0);
+        accountService.freezeAccount(no);
+
+        accountService.closeAccount(no);
+
+        hesapDogrula(no, AccountStatus.CLOSED, 0.0);
     }
 
-    // ===================== KARAR TABLOSU — Transfer kuralları =====================
+    @Test
+    @Tag("st")
+    @Tag("hata") // H-04
+    void hesap_bakiyeliDonukKapatilamaz() {
+        // ST-08
+        String no = hesapAc("STANDARD", 100.0);
+        accountService.freezeAccount(no);
+
+        assertThrows(InvalidAccountStateException.class, () -> accountService.closeAccount(no),
+                () -> "Son durum: " + durumVeBakiye(no));
+
+        hesapDogrula(no, AccountStatus.FROZEN, 100.0);
+    }
 
     @Test
+    @Tag("st")
+    void hesap_kapaliDondurulamaz() {
+        // ST-09
+        String no = hesapAc("STANDARD", 0.0);
+        accountService.closeAccount(no);
+
+        assertThrows(InvalidAccountStateException.class, () -> accountService.freezeAccount(no),
+                () -> "Son durum: " + durumVeBakiye(no));
+
+        hesapDogrula(no, AccountStatus.CLOSED, 0.0);
+    }
+
+    @Test
+    @Tag("st")
+    void hesap_kapaliHesapYenidenAcilamaz() {
+        // ST-10
+        String no = hesapAc("STANDARD", 0.0);
+        accountService.closeAccount(no);
+
+        assertThrows(InvalidAccountStateException.class, () -> accountService.unfreezeAccount(no));
+
+        hesapDogrula(no, AccountStatus.CLOSED, 0.0);
+    }
+
+    @Test
+    @Tag("st")
+    void hesap_kapaliTekrarKapatilamaz() {
+        // ST-11
+        String no = hesapAc("STANDARD", 0.0);
+        accountService.closeAccount(no);
+
+        assertThrows(InvalidAccountStateException.class, () -> accountService.closeAccount(no),
+                () -> "Son durum: " + durumVeBakiye(no));
+
+        hesapDogrula(no, AccountStatus.CLOSED, 0.0);
+    }
+
+    // Karar tablosu · Transfer ve yatırma limitleri
+
+    @Test
+    @Tag("dt")
     void transfer_ikisiDeAktif_basarili() {
-        // TODO
+        // DT-01
+        String kaynak = hesapAc("STANDARD", 1000.0);
+        String hedef = hesapAc("STANDARD", 100.0);
+
+        accountService.transfer(kaynak, hedef, 250.0);
+
+        hesapDogrula(kaynak, AccountStatus.ACTIVE, 750.0);
+        hesapDogrula(hedef, AccountStatus.ACTIVE, 350.0);
     }
 
     @Test
+    @Tag("dt")
     void transfer_kaynakDondurulmus_reddedilmeli() {
-        // TODO
+        // DT-02
+        String kaynak = hesapAc("STANDARD", 1000.0);
+        accountService.freezeAccount(kaynak);
+        String hedef = hesapAc("STANDARD", 100.0);
+
+        assertThrows(InvalidAccountStateException.class, () -> accountService.transfer(kaynak, hedef, 250.0),
+                () -> "Son durum: " + durumVeBakiye(kaynak) + " -> " + durumVeBakiye(hedef));
+
+        hesapDogrula(kaynak, AccountStatus.FROZEN, 1000.0);
+        hesapDogrula(hedef, AccountStatus.ACTIVE, 100.0);
     }
 
     @Test
+    @Tag("dt")
+    @Tag("hata") // H-06
     void transfer_hedefDondurulmus_reddedilmeli() {
-        // TODO
+        // DT-03
+        String kaynak = hesapAc("STANDARD", 1000.0);
+        String hedef = hesapAc("STANDARD", 100.0);
+        accountService.freezeAccount(hedef);
+
+        assertThrows(InvalidAccountStateException.class, () -> accountService.transfer(kaynak, hedef, 250.0),
+                () -> "Son durum: " + durumVeBakiye(kaynak) + " -> " + durumVeBakiye(hedef));
+
+        hesapDogrula(kaynak, AccountStatus.ACTIVE, 1000.0);
+        hesapDogrula(hedef, AccountStatus.FROZEN, 100.0);
     }
 
     @Test
+    @Tag("dt")
+    @Tag("hata") // H-07
     void transfer_ayniHesap_reddedilmeli() {
-        // TODO
+        // DT-04
+        String kaynak = hesapAc("STANDARD", 1000.0);
+
+        assertThrows(IllegalArgumentException.class, () -> accountService.transfer(kaynak, kaynak, 250.0),
+                () -> "Son durum: " + durumVeBakiye(kaynak));
+
+        hesapDogrula(kaynak, AccountStatus.ACTIVE, 1000.0);
+    }
+
+    @Test
+    @Tag("dt")
+    void transfer_yetersizBakiye_reddedilmeli() {
+        // DT-05
+        String kaynak = hesapAc("STANDARD", 1000.0);
+        String hedef = hesapAc("STANDARD", 100.0);
+
+        assertThrows(InsufficientBalanceException.class, () -> accountService.transfer(kaynak, hedef, 1001.0),
+                () -> "Son durum: " + durumVeBakiye(kaynak) + " -> " + durumVeBakiye(hedef));
+
+        hesapDogrula(kaynak, AccountStatus.ACTIVE, 1000.0);
+        hesapDogrula(hedef, AccountStatus.ACTIVE, 100.0);
+    }
+
+    @Test
+    @Tag("dt")
+    void transfer_tamBakiye_basarili() {
+        // DT-06
+        String kaynak = hesapAc("STANDARD", 1000.0);
+        String hedef = hesapAc("STANDARD", 100.0);
+
+        accountService.transfer(kaynak, hedef, 1000.0);
+
+        hesapDogrula(kaynak, AccountStatus.ACTIVE, 0.0);
+        hesapDogrula(hedef, AccountStatus.ACTIVE, 1100.0);
+    }
+
+    @Test
+    @Tag("dt")
+    @Tag("hata") // H-06
+    void transfer_kapaliHedef_reddedilmeli() {
+        // DT-07
+        String kaynak = hesapAc("STANDARD", 1000.0);
+        String hedef = hesapAc("STANDARD", 0.0);
+        accountService.closeAccount(hedef);
+
+        assertThrows(InvalidAccountStateException.class, () -> accountService.transfer(kaynak, hedef, 250.0),
+                () -> "Son durum: " + durumVeBakiye(kaynak) + " -> " + durumVeBakiye(hedef));
+
+        hesapDogrula(kaynak, AccountStatus.ACTIVE, 1000.0);
+        hesapDogrula(hedef, AccountStatus.CLOSED, 0.0);
+    }
+
+    @Test
+    @Tag("dt")
+    void transfer_kapaliKaynak_reddedilmeli() {
+        // DT-08
+        String kaynak = hesapAc("STANDARD", 0.0);
+        accountService.closeAccount(kaynak);
+        String hedef = hesapAc("STANDARD", 100.0);
+
+        assertThrows(InvalidAccountStateException.class, () -> accountService.transfer(kaynak, hedef, 250.0),
+                () -> "Son durum: " + durumVeBakiye(kaynak) + " -> " + durumVeBakiye(hedef));
+
+        hesapDogrula(kaynak, AccountStatus.CLOSED, 0.0);
+        hesapDogrula(hedef, AccountStatus.ACTIVE, 100.0);
+    }
+
+    @Test
+    @Tag("dt")
+    void transfer_ikiDonukHesap_reddedilmeli() {
+        // DT-09
+        String kaynak = hesapAc("STANDARD", 1000.0);
+        accountService.freezeAccount(kaynak);
+        String hedef = hesapAc("STANDARD", 100.0);
+        accountService.freezeAccount(hedef);
+
+        assertThrows(InvalidAccountStateException.class, () -> accountService.transfer(kaynak, hedef, 250.0),
+                () -> "Son durum: " + durumVeBakiye(kaynak) + " -> " + durumVeBakiye(hedef));
+
+        hesapDogrula(kaynak, AccountStatus.FROZEN, 1000.0);
+        hesapDogrula(hedef, AccountStatus.FROZEN, 100.0);
+    }
+
+    @Test
+    @Tag("dt")
+    void deposit_standardHesaba15000TL() {
+        // DT-10
+        String no = hesapAc("STANDARD", 100.0);
+
+        assertThrows(LimitExceededException.class, () -> accountService.deposit(no, 15000.0));
+
+        hesapDogrula(no, AccountStatus.ACTIVE, 100.0);
+    }
+
+    @Test
+    @Tag("dt")
+    void deposit_premiumHesaba15000TL() {
+        // DT-11
+        String no = hesapAc("PREMIUM", 100.0);
+
+        accountService.deposit(no, 15000.0);
+
+        hesapDogrula(no, AccountStatus.ACTIVE, 15100.0);
+    }
+
+    private String durumVeBakiye(String no) {
+        Account hesap = accountService.getAccount(no);
+        return hesap.getStatus() + " / " + hesap.getBalance() + " TL";
+    }
+
+    private String hesapAc(String tur, double bakiye) {
+        return accountService.createAccount("Magomed Test", tur, bakiye).getAccountNumber();
+    }
+
+    private void hesapDogrula(String no, AccountStatus durum, double bakiye) {
+        Account hesap = accountService.getAccount(no);
+        assertEquals(durum, hesap.getStatus());
+        assertEquals(bakiye, hesap.getBalance(), 0.001);
     }
 }

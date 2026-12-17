@@ -77,18 +77,44 @@ Tüm tutarlar TL cinsindendir. Her satır için yeni bir aktif hesap açıldı. 
 
 ### 2.3 Karar Tablosu
 
-| Koşul / Eylem | K1 | K2 | K3 | K4 | ... |
-|---------------|----|----|----|----|-----|
-| **Koşul:** | | | | | |
-| **Eylem:** | | | | | |
-| Test ID | | | | | |
-| Sonuç | | | | | |
+Transferlerde (R-4.3–R-4.6) tutarlar TL cinsindendir. Kaynak bakiyesi 1.000, hedef bakiyesi 100 TL'dir. Kapalı hesaplar 0 TL ile açılıp kapatılır. DT-04'te tek hesap kullanılır. Ret durumunda bakiyelerin değişmemesi beklenir.
+
+| ID | Kaynak → Hedef | Aynı hesap | Tutar | Bakiye yeterli | Beklenen | Gerçekleşen | Test metodu |
+|---|---|---|---:|---|---|---|---|
+| DT-01 | ACTIVE → ACTIVE | Hayır | 250 | Evet | Kabul (750 / 350) | Kabul (750 / 350) | `transfer_ikisiDeAktif_basarili` |
+| DT-02 | FROZEN → ACTIVE | Hayır | 250 | Evet | Ret | Ret | `transfer_kaynakDondurulmus_reddedilmeli` |
+| DT-03 | ACTIVE → FROZEN | Hayır | 250 | Evet | Ret | Kabul (750 / 350), H-06 | `transfer_hedefDondurulmus_reddedilmeli` |
+| DT-04 | ACTIVE → ACTIVE | Evet | 250 | Evet | Ret | Kabul (1.000), H-07 | `transfer_ayniHesap_reddedilmeli` |
+| DT-05 | ACTIVE → ACTIVE | Hayır | 1001 | Hayır | Ret | Ret | `transfer_yetersizBakiye_reddedilmeli` |
+| DT-06 | ACTIVE → ACTIVE | Hayır | 1000 | Evet | Kabul (0 / 1.100) | Kabul (0 / 1.100) | `transfer_tamBakiye_basarili` |
+| DT-07 | ACTIVE → CLOSED | Hayır | 250 | Evet | Ret | Kabul (750 / 250), H-06 | `transfer_kapaliHedef_reddedilmeli` |
+| DT-08 | CLOSED → ACTIVE | Hayır | 250 | Hayır | Ret | Ret | `transfer_kapaliKaynak_reddedilmeli` |
+| DT-09 | FROZEN → FROZEN | Hayır | 250 | Evet | Ret | Ret | `transfer_ikiDonukHesap_reddedilmeli` |
+
+Aynı tutarı iki farklı hesap türünde deneyerek para yatırma limitini karşılaştırdım. Başlangıç bakiyesi 100 TL'dir. Limit sınırlarındaki diğer tutarlar Bölüm 2.2'de yer alır.
+
+| ID | Tür | Tutar (TL) | Beklenen | Gerçekleşen | Test metodu |
+|---|---|---:|---|---|---|
+| DT-10 | STANDARD | 15.000 | Ret, 100 TL | Ret, 100 TL | `deposit_standardHesaba15000TL` |
+| DT-11 | PREMIUM | 15.000 | Kabul, 15.100 TL | Kabul, 15.100 TL | `deposit_premiumHesaba15000TL` |
 
 ### 2.4 Durum Geçiş Tablosu
 
-| Test ID | Başlangıç Durumu | Olay | Beklenen Durum | Gerçekleşen Durum | Sonuç |
-|---------|------------------|------|----------------|-------------------|-------|
-| ST-01 | | | | | — |
+Bölüm 4.2'deki 11 geçişi ayrı hesaplarla sınadım. Ret durumunda servis hata vermeli, hesap durumu ve bakiye korunmalıdır.
+
+| ID | İlk durum | TL | İşlem | Beklenen | Gerçekleşen | Test metodu |
+|---|---|---:|---|---|---|---|
+| ST-01 | ACTIVE | 100 | freezeAccount | FROZEN | FROZEN | `hesap_aktiftenDonduruldu` |
+| ST-02 | ACTIVE | 100 | unfreezeAccount | Ret, ACTIVE | Ret, ACTIVE | `hesap_aktifHesapCozulemez` |
+| ST-03 | ACTIVE | 0 | closeAccount | CLOSED | CLOSED | `hesap_aktiftenKapali` |
+| ST-04 | ACTIVE | 100 | closeAccount | Ret, ACTIVE | CLOSED, H-04 | `hesap_bakiyeliAktifKapatilamaz` |
+| ST-05 | FROZEN | 100 | freezeAccount | Ret, FROZEN | Kabul, FROZEN, H-05 | `hesap_tekrarDondurulamaz` |
+| ST-06 | FROZEN | 100 | unfreezeAccount | ACTIVE | ACTIVE | `hesap_donduruldutanAktife` |
+| ST-07 | FROZEN | 0 | closeAccount | CLOSED | CLOSED | `hesap_dondurulmusHesapKapatma_bakiyeSifirsa` |
+| ST-08 | FROZEN | 100 | closeAccount | Ret, FROZEN | CLOSED, H-04 | `hesap_bakiyeliDonukKapatilamaz` |
+| ST-09 | CLOSED | 0 | freezeAccount | Ret, CLOSED | Ret, CLOSED | `hesap_kapaliDondurulamaz` |
+| ST-10 | CLOSED | 0 | unfreezeAccount | Ret, CLOSED | Ret, CLOSED | `hesap_kapaliHesapYenidenAcilamaz` |
+| ST-11 | CLOSED | 0 | closeAccount | Ret, CLOSED | Ret, CLOSED | `hesap_kapaliTekrarKapatilamaz` |
 
 ---
 
@@ -161,6 +187,10 @@ Tablodaki HTTP kodları, aynı girdilerle yapılan ayrı bir yerel çalıştırm
 | H-01 | Aktif hesaba 0 TL yatırma girişimi kabul edildi. | EP-02 ve BVA-01 | Orta |
 | H-02 | Tam bakiye çekimi reddedildi. | BVA-05 | Orta |
 | H-03 | PREMIUM hesapta günlük limite tam ulaşan çekim reddedildi. | BVA-13 | Orta |
+| H-04 | Bakiyeli hesap kapatılabiliyor. | ST-04 ve ST-08 | Yüksek |
+| H-05 | Dondurulmuş hesap tekrar dondurulabiliyor. | ST-05 | Yüksek |
+| H-06 | Aktif olmayan hedef hesaba transfer yapılabiliyor. | DT-03 ve DT-07 | Kritik |
+| H-07 | Aynı hesaba transfer kabul ediliyor. | DT-04 | Yüksek |
 
 ### H-01 · Sıfır tutarlı para yatırma
 
@@ -188,6 +218,46 @@ Tablodaki HTTP kodları, aynı girdilerle yapılan ayrı bir yerel çalıştırm
 - **Gerçekleşen** — Servis ikinci çekimi `LimitExceededException` ile reddetti.
 - **Yakalayan test** — `AccountServiceBlackBoxTest.withdraw_premiumGunlukLimit_basarili` (BVA-13, `@Tag("hata")`).
 - **Etki** — Orta. Hesap sahibinin günlük üst sınıra ulaşmasını engelliyor.
+
+### H-04 · Bakiyeli hesap kapatılabiliyor
+
+- **Gereksinim** — R-7.2
+- **Tekrar üretme** — 100 TL ile iki hesap açılır. Biri dondurulur. Her iki hesap için kapatma istenir.
+- **Beklenen** — İki istek de reddedilir. Durumlar ACTIVE ve FROZEN olarak kalır.
+- **Gerçekleşen** — İki hesap da CLOSED oldu. Her birinde 100 TL kaldı.
+- **Yakalayan test** — `AccountServiceBlackBoxTest.hesap_bakiyeliAktifKapatilamaz`, `AccountServiceBlackBoxTest.hesap_bakiyeliDonukKapatilamaz` (`@Tag("hata")`).
+- **Teknik** — Durum geçişi
+- **Etki** — Yüksek
+
+### H-05 · Dondurulmuş hesap tekrar dondurulabiliyor
+
+- **Gereksinim** — R-5.1
+- **Tekrar üretme** — 100 TL ile hesap açılır ve iki kez freezeAccount çağrılır.
+- **Beklenen** — İkinci çağrı reddedilir.
+- **Gerçekleşen** — İkinci çağrı hata vermedi. Hesap FROZEN durumunda ve bakiye 100 TL kaldı.
+- **Yakalayan test** — `AccountServiceBlackBoxTest.hesap_tekrarDondurulamaz` (`@Tag("hata")`).
+- **Teknik** — Durum geçişi
+- **Etki** — Yüksek
+
+### H-06 · Aktif olmayan hedef hesaba transfer yapılabiliyor
+
+- **Gereksinim** — R-4.3
+- **Tekrar üretme** — Her denemede 1.000 TL bakiyeli aktif kaynaktan 250 TL gönderilir. İlk hedef 100 TL bakiyeli FROZEN, ikinci hedef 0 TL bakiyeli CLOSED hesaptır.
+- **Beklenen** — Transfer reddedilir. Kaynak 1.000 TL, hedefler sırasıyla 100 ve 0 TL kalır.
+- **Gerçekleşen** — Her iki denemede de kaynak 750 TL oldu. Dondurulmuş hesap 350 TL, kapalı hesap 250 TL gösterdi.
+- **Yakalayan test** — `AccountServiceBlackBoxTest.transfer_hedefDondurulmus_reddedilmeli`, `AccountServiceBlackBoxTest.transfer_kapaliHedef_reddedilmeli` (`@Tag("hata")`).
+- **Teknik** — Karar tablosu
+- **Etki** — Kritik
+
+### H-07 · Aynı hesaba transfer kabul ediliyor
+
+- **Gereksinim** — R-4.4
+- **Tekrar üretme** — 1.000 TL bakiyeli aktif hesap hem kaynak hem hedef seçilerek 250 TL gönderilir.
+- **Beklenen** — İşlem reddedilir.
+- **Gerçekleşen** — İşlem hata vermeden tamamlandı. Bakiye 1.000 TL kaldı.
+- **Yakalayan test** — `AccountServiceBlackBoxTest.transfer_ayniHesap_reddedilmeli` (`@Tag("hata")`).
+- **Teknik** — Karar tablosu
+- **Etki** — Yüksek
 
 ---
 
