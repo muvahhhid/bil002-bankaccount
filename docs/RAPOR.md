@@ -3,7 +3,7 @@
 ## Dönem Projesi Test Raporu
 
 **Magomed Satuev** · 22010903152  
-**Çalışma tarihi** · 15 Aralık 2026
+**Çalışma tarihi** · 17 Aralık 2026
 
 | Proje | GitHub deposu |
 |---|---|
@@ -54,9 +54,26 @@ Her testte yeni bir `STANDARD` hesap açıldı. Tutar ve hesap durumu ayrı ayr�
 
 ### 2.2 Sınır Değer Analizi Tablosu
 
-| Test ID | Değişken | Sınır | Test Değeri | Beklenen | Gerçekleşen | Sonuç |
-|---------|----------|-------|-------------|----------|-------------|-------|
-| BVA-01 | | | | | | — |
+Tüm tutarlar TL cinsindendir. Her satır için yeni bir aktif hesap açıldı. BVA-11–14 senaryolarında aynı gün önce 1.000 TL çekildi. Tabloda ikinci çekimin tutarı gösteriliyor. Bu sayede günlük toplam ile tek işlem tutarı ayrı ayrı değerlendirildi.
+
+| Test ID ve metot | Hesap ve açılış bakiyesi | Sınır | Test değeri | Beklenen | Gerçekleşen | Sonuç |
+|---|---|---|---|---|---|---|
+| BVA-01 · `deposit_sifirTL_sinirDegeri` | STANDARD, 0,00 | Alt sınır 0 (R-2.2) | 0,00 | Ret, bakiye 0,00 | İstisna oluşmadı | Başarısız · H-01 |
+| BVA-02 · `deposit_birKurus_minimumGecerli` | STANDARD, 0,00 | En az 0,01 (R-2.2) | 0,01 | Kabul, bakiye 0,01 | Kabul, bakiye 0,01 | Geçti |
+| BVA-03 · `deposit_standartMaksimum_10000TL` | STANDARD, 100,00 | Tek seferde 10.000 (R-2.4) | 10.000,00 | Kabul, bakiye 10.100,00 | Kabul, bakiye 10.100,00 | Geçti |
+| BVA-04 · `deposit_standartLimitUstu_reddedilmeli` | STANDARD, 100,00 | Tek seferde 10.000 (R-2.4) | 10.000,01 | Ret, bakiye 100,00 | Ret, bakiye 100,00 | Geçti |
+| BVA-05 · `withdraw_tamBakiye_cekilebilmeli` | STANDARD, 750,00 | Bakiye 750 (R-3.4) | 750,00 | Kabul, bakiye 0,00 | InsufficientBalanceException | Başarısız · H-02 |
+| BVA-06 · `withdraw_bakiyedenFazla_reddedilmeli` | STANDARD, 750,00 | Bakiye 750 (R-3.4) | 750,01 | Ret, bakiye 750,00 | Ret, bakiye 750,00 | Geçti |
+| BVA-07 · `deposit_standartLimitAlti_basarili` | STANDARD, 100,00 | Tek seferde 10.000 (R-2.4) | 9.999,99 | Kabul, bakiye 10.099,99 | Kabul, bakiye 10.099,99 | Geçti |
+| BVA-08 · `deposit_premiumLimitAlti_basarili` | PREMIUM, 100,00 | Tek seferde 50.000 (R-2.4) | 49.999,99 | Kabul, bakiye 50.099,99 | Kabul, bakiye 50.099,99 | Geçti |
+| BVA-09 · `deposit_premiumLimit_basarili` | PREMIUM, 100,00 | Tek seferde 50.000 (R-2.4) | 50.000,00 | Kabul, bakiye 50.100,00 | Kabul, bakiye 50.100,00 | Geçti |
+| BVA-10 · `deposit_premiumLimitUstu_reddedilmeli` | PREMIUM, 100,00 | Tek seferde 50.000 (R-2.4) | 50.000,01 | Ret, bakiye 100,00 | Ret, bakiye 100,00 | Geçti |
+| BVA-11 · `withdraw_standartGunlukLimit_basarili` | STANDARD, 6.000,00 | Günlük 5.000 (R-3.5) | 4.000,00 | Kabul, bakiye 1.000,00 | Kabul, bakiye 1.000,00 | Geçti |
+| BVA-12 · `withdraw_standartGunlukLimitUstu_reddedilmeli` | STANDARD, 6.000,00 | Günlük 5.000 (R-3.5) | 4.000,01 | Ret, bakiye 5.000,00 | Ret, bakiye 5.000,00 | Geçti |
+| BVA-13 · `withdraw_premiumGunlukLimit_basarili` | PREMIUM, 21.000,00 | Günlük 20.000 (R-3.5) | 19.000,00 | Kabul, bakiye 1.000,00 | LimitExceededException | Başarısız · H-03 |
+| BVA-14 · `withdraw_premiumGunlukLimitUstu_reddedilmeli` | PREMIUM, 21.000,00 | Günlük 20.000 (R-3.5) | 19.000,01 | Ret, bakiye 20.000,00 | Ret, bakiye 20.000,00 | Geçti |
+
+14 sınır testinin 11’i geçti. BVA-01 ve EP-02 aynı hatayı gösterdiği için iki test tek bulguya (H-01) bağlandı. BVA-05 ve BVA-13'te beklenmeyen istisnalar oluştu. Bu iki durum Maven özetinde `Errors` sütununda yer aldı.
 
 ### 2.3 Karar Tablosu
 
@@ -141,7 +158,9 @@ Tablodaki HTTP kodları, aynı girdilerle yapılan ayrı bir yerel çalıştırm
 
 | Hata No | Açıklama | Hangi Teknikle Bulundu | Etki Seviyesi |
 |---------|----------|------------------------|---------------|
-| H-01 | Aktif hesaba 0 TL yatırma girişimi kabul edildi. | Denklik sınıfı bölümleme (EP-02) | Orta |
+| H-01 | Aktif hesaba 0 TL yatırma girişimi kabul edildi. | EP-02 ve BVA-01 | Orta |
+| H-02 | Tam bakiye çekimi reddedildi. | BVA-05 | Orta |
+| H-03 | PREMIUM hesapta günlük limite tam ulaşan çekim reddedildi. | BVA-13 | Orta |
 
 ### H-01 · Sıfır tutarlı para yatırma
 
@@ -151,6 +170,24 @@ Tablodaki HTTP kodları, aynı girdilerle yapılan ayrı bir yerel çalıştırm
 - **Gerçekleşen** — Çağrı istisna fırlatmadan tamamlandı. Test ilk doğrulamada durduğu için sonraki bakiye ve durum kontrolleri bu senaryoda çalışmadı.
 - **Test** — `AccountServiceBlackBoxTest.deposit_sifirMiktar_reddedilmeli` (`@Tag("hata")`).
 - **Etki** — Geçerli tutarın alt sınırında doğrulama hatası görüldü. Bu nedenle etki düzeyi orta olarak değerlendirildi.
+
+### H-02 · Bakiyenin tamamı çekilemiyor
+
+- **Gereksinim** — R-3.4 ve R-3.6, bakiye kadar çekime izin verir.
+- **Tekrar üretme** — 750 TL ile yeni bir aktif STANDARD hesap açılır. İlk işlem olarak 750 TL çekilir. Tutar 5.000 TL günlük limitin altındadır.
+- **Beklenen** — Çekim başarılı olur ve bakiye 0 TL olur.
+- **Gerçekleşen** — Servis `InsufficientBalanceException` fırlattı.
+- **Yakalayan test** — `AccountServiceBlackBoxTest.withdraw_tamBakiye_cekilebilmeli` (BVA-05, `@Tag("hata")`).
+- **Etki** — Orta. Bakiye ile çekim tutarının eşit olduğu sınırda geçerli işlem engelleniyor.
+
+### H-03 · PREMIUM hesapta günlük limitin tamamı kullanılamıyor
+
+- **Gereksinim** — Bölüm 3 ve R-3.5 uyarınca günlük toplam 20.000 TL olabilir.
+- **Tekrar üretme** — 21.000 TL ile bir PREMIUM hesap açılır. Aynı gün önce 1.000 TL, ardından 19.000 TL çekilir. İkinci çekim öncesi bakiye 20.000 TL olduğundan H-02'deki eşitlik koşulu oluşmaz.
+- **Beklenen** — Günlük toplam 20.000 TL ve kalan bakiye 1.000 TL olur.
+- **Gerçekleşen** — Servis ikinci çekimi `LimitExceededException` ile reddetti.
+- **Yakalayan test** — `AccountServiceBlackBoxTest.withdraw_premiumGunlukLimit_basarili` (BVA-13, `@Tag("hata")`).
+- **Etki** — Orta. Hesap sahibinin günlük üst sınıra ulaşmasını engelliyor.
 
 ---
 
