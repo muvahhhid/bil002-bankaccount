@@ -237,14 +237,39 @@ Listeleme işleminde zorunlu girdi bulunmadığı için olumsuz senaryoda yalnı
 
 Yerel HTTP ön kontrolünde koleksiyondaki istekler ve doğrulama betikleri Node.js ile çalıştırıldı. 26 kontrol geçti. 27. istekte 404 yerine 200 alındı. Bu sonuçlar yerel uygulamaya aittir.
 
+### Canlı servis — Postman Runner
+
+17 Aralık 2026 tarihinde `BIL002-Canli` ortamında koleksiyon bir kez çalıştırıldı. 27 isteğin tamamı gönderildi. 26 doğrulama geçti, biri başarısız oldu. Çalıştırma hatası ve atlanan test yoktu. Toplam süre 8,240 saniye, ortalama yanıt süresi 233 ms idi.
+
+25 ve 26 numaralı istekler kapalı hesabı tekrar kapatmayı ve dondurmayı denedi. İki istekte de beklenen HTTP 409 döndüğü için testler geçti. 27 numaralı istekte bulunmayan hesap için HTTP 404 beklenirken HTTP 200 döndü. Böylece yerel testteki H-14 canlı serviste de doğrulandı.
+
+![Postman Runner — canlı servis sonuçları](img/postman-canli.png)
+
 ---
 
 ## 7. Performans Testi Sonuçları
-(JMeter raporu özeti, grafik)
+### Eşzamanlı para yatırma
 
-| Senaryo | Kullanıcı Sayısı | Ort. Yanıt Süresi (ms) | 90p (ms) | Throughput (istek/sn) | Hata % |
-|---------|------------------|------------------------|----------|-----------------------|--------|
-| | | | | | |
+[Test planı](../performans/bankaccount-yuk-testi.jmx) 0 TL ile yeni bir STANDARD hesap açar. 10 sanal kullanıcı, aynı hesaba altışar kez 1 TL yatırır. Her kullanıcı her yatırmadan önce bir saniye bekler. Son sorguda bakiye, doğrulanan başarılı yatırma sayısı ile karşılaştırılır. Ana ölçüm yalnızca ParaYatir satırlarını kapsar. Tüm çalıştırma ayrıca gösterilmiştir.
+
+**Yerel ön deneme (JMeter 5.6.3)** — 60 yatırma isteğinin tamamı 200 döndürdü. Son sorguda beklenen 60 TL yerine 56 TL görüldü. Bu fark, eşzamanlı güncellemeler sırasında bazı yatırmaların bakiyeye yansımamış olabileceğini gösterir. Bu ölçüm yerel kopyaya aittir.
+
+### Canlı servis ölçümü — 17 Aralık 2026
+
+[Canlı servis CSV](../performans/sonuclar/sonuc.csv) · [Yerel ön deneme CSV](../performans/sonuclar/yerel-on-deneme.csv)
+
+| Kapsam | İstek | Ortalama (ms) | 90. yüzdelik (ms) | İstek/sn | Hata oranı |
+|---|---:|---:|---:|---:|---:|
+| Para yatırma | 60 | 524,37 | 322 | 2,22 | %1,67 |
+| Hesap açma ve son sorgu dahil | 62 | 525,29 | 335 | 2,12 | %1,61 |
+
+![Para yatırma sürelerinin dağılımı](img/jmeter-canli.png)
+
+**Yanıt süreleri.** 60 para yatırma denemesinin 54'ü en fazla 322 ms sürdü. Medyan 163 ms idi. 59 başarılı isteğin ortalaması 191,78 ms iken tek bir istek 20.147 ms sonunda HTTP yanıtı alınamadan zaman aşımına uğradı (`java.net.SocketTimeoutException`). Bu uzun bekleme genel ortalamayı yükseltti. Tek ölçümle gecikmenin ağdan mı yoksa sunucudan mı kaynaklandığı belirlenemez.
+
+**Bakiye kontrolü.** Başlangıç bakiyesi 0 TL idi. Başarılı 59 yatırma için beklenen bakiye 59 × 1 TL = 59 TL olarak hesaplandı. Son sorgu HTTP 200 ile 59 TL döndürdü. Doğrulanan işlemler ile bakiye arasında fark yoktur. Zaman aşımına uğrayan isteğin sunucuda nasıl sonuçlandığı yalnızca istemci kaydından belirlenemez. Yerel H-15 bu canlı çalıştırmada tekrarlanmadı.
+
+**Hesaplama yöntemi.** Süreler CSV'deki elapsed alanından alındı. Zaman aşımı dahil süreler küçükten büyüğe sıralandı ve 90. yüzdelik için 60 ölçümde 54., 62 ölçümde 56. değer seçildi. İstek sayısı ilk başlangıç ile son bitiş arasındaki süreye bölündü (27,000 ve 29,234 saniye). Kullanıcıların bekleme süreleri de bu aralığa dahildir. Ölçülen hız sunucunun azami kapasitesini göstermez.
 
 ---
 
@@ -271,6 +296,7 @@ Yerel HTTP ön kontrolünde koleksiyondaki istekler ve doğrulama betikleri Node
 | H-12 | Reddedilen yatırma geçmişte görünmüyor. | Beyaz kutu | Düşük |
 | H-13 | Reddedilen çekim geçmişte görünmüyor. | Beyaz kutu | Düşük |
 | H-14 | Olmayan hesap sorgusu 200 dönüyor. | API entegrasyonu | Orta |
+| H-15 | Eşzamanlı yatırmaların bir kısmı bakiyeye yansımadı. | Yerel JMeter | Kritik |
 
 ### H-01 · Sıfır tutarlı para yatırma
 
@@ -402,9 +428,24 @@ Yerel HTTP ön kontrolünde koleksiyondaki istekler ve doğrulama betikleri Node
 - **Yakalayan test** — `AccountControllerIntegrationTest.getAccount_bulunamayan_404Donmeli` (`@Tag("hata")`), koleksiyon isteği 27.
 - **Teknik ve etki** — API entegrasyonu, Orta (yanlış HTTP kodu).
 
+### H-15 · Başarılı yatırmalar ile son bakiye arasında fark
+
+- **Gereksinim** — R-2.5.
+- **Ortam ve adımlar** — Yerel Spring Boot kopyasında JMeter planı ile 0 TL bakiyeli yeni bir hesap açılır. 10 kullanıcı aynı hesaba altışar kez 1 TL yatırır. Tüm kullanıcılar bitirdikten sonra hesap sorgulanır.
+- **Beklenen** — 60 başarılı yatırmadan sonra 60 TL.
+- **Gerçekleşen** — Yerel denemede 60 yatırma HTTP 200 döndürdü. Son bakiye 56 TL idi. 4 TL fark gözlendi. Sonuç eşzamanlı çalışmanın zamanlamasına bağlı olabilir.
+- **Kanıt** — [Yerel JMeter kaydı](../performans/sonuclar/yerel-on-deneme.csv), SonBakiye kontrolü. Canlı sunucu ölçümünde doğrulanan tutar ile bakiye eşitti.
+- **Teknik ve etki** — Eşzamanlılık testi, Kritik (yanlış bakiye).
+
 ---
 
 ## 10. Sonuç ve Değerlendirme
+
+Kara kutu testleri özellikle 0 TL, tam bakiye ve günlük limit gibi sınırları ortaya çıkardı. Karar tablosunda gönderen ve alıcı durumlarını ayrı ayrı değiştirerek donuk veya kapalı hesaba transfer yapılabildiğini gördüm. Beyaz kutu incelemesi, önceki güne ait çekimlerin toplama katılması gibi zamanla ilgili kontrolleri sınamamı sağladı. BDD senaryoları mevcut bulguları müşteri işlemleri üzerinden tekrar doğruladı.
+
+H-14 yalnızca HTTP yanıtı kontrol edildiğinde görüldü. Postman ile canlı serviste de aynı sonucu aldım. H-15 ise yalnızca yerel eşzamanlı çalıştırmada gözlendi. Canlı çalıştırmada bir zaman aşımı kaydedildi ancak tek başına bu durum belirli bir yazılım hatasına bağlanamaz.
+
+Yeniden başlasaydım aynı senaryoyu önce tek kullanıcıyla, ardından farklı kullanıcı sayılarıyla birkaç kez çalıştırırdım. Her turda son bakiyeyi işlem geçmişiyle de karşılaştırırdım. Böylece zaman aşımının olduğu durumlarda hangi işlemlerin kayda geçtiğini daha iyi değerlendirebilirdim.
 
 ---
 
