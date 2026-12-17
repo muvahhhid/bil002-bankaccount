@@ -1,5 +1,6 @@
 package tr.edu.sakarya.bil002.controller;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import jakarta.validation.Valid;
@@ -15,10 +16,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import tr.edu.sakarya.bil002.dto.AccountCreateRequest;
+import tr.edu.sakarya.bil002.dto.AccountSummary;
 import tr.edu.sakarya.bil002.dto.DepositRequest;
 import tr.edu.sakarya.bil002.dto.WithdrawRequest;
 import tr.edu.sakarya.bil002.model.Account;
 import tr.edu.sakarya.bil002.model.Transaction;
+import tr.edu.sakarya.bil002.model.TransactionStatus;
+import tr.edu.sakarya.bil002.model.TransactionType;
 import tr.edu.sakarya.bil002.service.AccountService;
 
 @RestController
@@ -85,5 +89,23 @@ public class AccountController {
     @GetMapping("/{accountNumber}/transactions")
     public ResponseEntity<List<Transaction>> getTransactions(@PathVariable String accountNumber) {
         return ResponseEntity.ok(accountService.getTransactionHistory(accountNumber));
+    }
+
+    @GetMapping("/{accountNumber}/summary")
+    public AccountSummary getSummary(@PathVariable String accountNumber) {
+        List<Transaction> history = accountService.getTransactionHistory(accountNumber);
+        BigDecimal deposited = BigDecimal.ZERO;
+        BigDecimal withdrawn = BigDecimal.ZERO;
+        for (Transaction entry : history) {
+            if (entry.getStatus() != TransactionStatus.SUCCESS) {
+                continue;
+            }
+            if (entry.getType() == TransactionType.DEPOSIT) {
+                deposited = deposited.add(BigDecimal.valueOf(entry.getAmount()));
+            } else if (entry.getType() == TransactionType.WITHDRAWAL) {
+                withdrawn = withdrawn.add(BigDecimal.valueOf(entry.getAmount()));
+            }
+        }
+        return new AccountSummary(deposited, withdrawn, history.size());
     }
 }
